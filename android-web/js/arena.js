@@ -3,7 +3,24 @@ window.Views = window.Views || {};
 window.ArenaView = window.ArenaView || {};
 
 ArenaView = {
-  // PK 题库（英语词汇/语法/翻译）
+  // 段位定义：name 段位名, levels 级数, icon 图标, color 主题色
+  RANKS: [
+    { id: 'bronze',  name: '青铜',   levels: 3, icon: '🥉', color: '#CD7F32' },
+    { id: 'silver',  name: '白银',   levels: 3, icon: '🥈', color: '#C0C0C0' },
+    { id: 'gold',    name: '黄金',   levels: 3, icon: '🥇', color: '#FFD700' },
+    { id: 'platinum',name: '铂金',   levels: 3, icon: '💎', color: '#E5E4E2' },
+    { id: 'diamond', name: '钻石',   levels: 5, icon: '💠', color: '#00CED1' },
+    { id: 'master',  name: '大师',   levels: 5, icon: '🎖️', color: '#9932CC' },
+    { id: 'king',    name: '王者',   levels: 5, icon: '👑', color: '#FF6B6B' },
+    { id: 'god',     name: '战神',   levels: 5, icon: '⚔️', color: '#FF1744' },
+  ],
+  STARS_PER_LEVEL: 3,
+  POINTS_PER_STAR: 100,
+
+  // 计算总级数
+  get totalLevels() { return this.RANKS.reduce((s, r) => s + r.levels, 0); },
+
+  // PK 题库
   QUESTIONS: [
     { q: '选择正确的翻译：「图书馆」', opts: ['library', 'laboratory', 'launch', 'league'], ans: 0 },
     { q: '选择正确的翻译：「勇敢的」', opts: ['brave', 'boring', 'broken', 'brief'], ans: 0 },
@@ -16,7 +33,7 @@ ArenaView = {
     { q: '选择正确的翻译：「知识」', opts: ['knowledge', 'language', 'message', 'village'], ans: 0 },
     { q: '选择正确的翻译：「梦想」', opts: ['dream', 'drink', 'drive', 'dress'], ans: 0 },
     { q: '选择正确的翻译：「友好的」', opts: ['friendly', 'funny', 'frozen', 'frequent'], ans: 0 },
-    { q: '选择正确的翻译：「 improve」', opts: ['改善', '印象', '实施', '包含'], ans: 0 },
+    { q: '选择正确的翻译：「improve」', opts: ['改善', '印象', '实施', '包含'], ans: 0 },
     { q: '选择正确的翻译：「achieve」', opts: ['实现', '到达', '接受', '积累'], ans: 0 },
     { q: '选择正确的翻译：「ancient」', opts: ['古老的', '焦虑的', '积极的', '相似的'], ans: 0 },
     { q: '选择正确的翻译：「private」', opts: ['私人的', '公开的', '原始的', '首要的'], ans: 0 },
@@ -32,7 +49,7 @@ ArenaView = {
     { q: '填空：I will call you ___ I arrive.', opts: ['as soon as', 'as long as', 'as far as', 'as well as'], ans: 0 },
   ],
 
-  // 随机匹配的虚拟对手池
+  // 虚拟对手池
   BOT_POOL: [
     { name: '英语达人', avatar: '🧑‍🎓', level: '高手' },
     { name: '词汇王者', avatar: '👑', level: '专家' },
@@ -44,40 +61,161 @@ ArenaView = {
     { name: '听力精灵', avatar: '👂', level: '中级' },
   ],
 
-  state: null, // { opponent, questions, myScore, oppScore, currentIdx, myAnswers }
+  state: null,
 
+  // ===== 段位系统 =====
+  // 获取当前段位数据 { rank, rankLevel, stars, points, record }
+  getRankData() {
+    const saved = JSON.parse(localStorage.getItem('lingua_arena_rank') || 'null');
+    if (saved) return saved;
+    const init = {
+      rankIdx: 0,         // 青铜
+      rankLevel: 1,       // 青铜 I
+      stars: 0,
+      points: 0,
+      wins: 0,
+      losses: 0,
+      total: 0,
+    };
+    localStorage.setItem('lingua_arena_rank', JSON.stringify(init));
+    return init;
+  },
+
+  saveRankData(data) {
+    localStorage.setItem('lingua_arena_rank', JSON.stringify(data));
+  },
+
+  // 获取段位显示信息
+  getRankDisplay() {
+    const d = this.getRankData();
+    const rank = this.RANKS[d.rankIdx];
+    return {
+      ...d,
+      rankName: rank.name,
+      rankIcon: rank.icon,
+      rankColor: rank.color,
+      levelText: `${rank.name} ${this._romanize(d.rankLevel)}`,
+      starsPerLevel: this.STARS_PER_LEVEL,
+      pointsPerStar: this.POINTS_PER_STAR,
+      winRate: d.total > 0 ? Math.round(d.wins / d.total * 100) : 0,
+    };
+  },
+
+  _romanize(n) {
+    const map = ['', 'I', 'II', 'III', 'IV', 'V'];
+    return map[n] || n;
+  },
+
+  // 计算 100 分制评分（正确 80% + 速度 20%）
+  calculateScore(myAnswers, totalQuestions) {
+    const correct = myAnswers.filter(a => a.correct).length;
+    const accScore = Math.round((correct / totalQuestions) * 80);
+    // 速度分：每题 10s 以内得满分，平均时间计算
+    const avgTime = myAnswers.length > 0 ? myAnswers.reduce((s, a) => s + a.time, 0) / myAnswers.length : 10;
+    const speedScore = Math.max(0, Math.round((1 - Math.min(avgTime, 10) / 10) * 20));
+    return { score: accScore + speedScore, correct, accScore, speedScore, avgTime };
+  },
+
+  // 应用评分结果：积分→星→段升级
+  applyScore(score, winLose) {
+    const d = this.getRankData();
+    const prev = { ...d };
+    // 胜场获得积分，败场获得一半积分（保底），平局 60%
+    let earnedPoints;
+    if (winLose === 'win') earnedPoints = score;
+    else if (winLose === 'draw') earnedPoints = Math.round(score * 0.6);
+    else earnedPoints = Math.round(score * 0.3);
+
+    d.points += earnedPoints;
+    d.total++;
+    if (winLose === 'win') d.wins++;
+    else if (winLose === 'lose') d.losses++;
+
+    const changes = {
+      earnedPoints,
+      starsGained: 0,
+      levelsGained: 0,
+      prevLevelText: `${this.RANKS[prev.rankIdx].name} ${this._romanize(prev.rankLevel)}`,
+      newLevelText: '',
+      maxReached: false,
+    };
+
+    // 积分转星
+    while (d.points >= this.POINTS_PER_STAR) {
+      d.points -= this.POINTS_PER_STAR;
+      d.stars++;
+      changes.starsGained++;
+      // 3 星升级
+      if (d.stars >= this.STARS_PER_LEVEL) {
+        d.stars = 0;
+        const curRank = this.RANKS[d.rankIdx];
+        if (d.rankLevel < curRank.levels) {
+          d.rankLevel++;
+          changes.levelsGained++;
+        } else {
+          // 段位升级
+          if (d.rankIdx < this.RANKS.length - 1) {
+            d.rankIdx++;
+            d.rankLevel = 1;
+            changes.levelsGained++;
+          } else {
+            // 最高段位：星数保留满
+            d.stars = this.STARS_PER_LEVEL - 1;
+            changes.maxReached = true;
+            break;
+          }
+        }
+      }
+    }
+
+    changes.newLevelText = `${this.RANKS[d.rankIdx].name} ${this._romanize(d.rankLevel)}`;
+    this.saveRankData(d);
+    return changes;
+  },
+
+  // ===== 渲染 =====
   render() {
     const view = document.getElementById('view');
     if (!view) return;
-    const user = App.currentUser;
     const myCode = ProfileView.getUserCode();
     const friends = ProfileView.getFriends();
+    const rd = this.getRankDisplay();
+    const progressPct = Math.min(100, Math.round((rd.points / this.POINTS_PER_STAR) * 100));
 
     view.innerHTML = `
       <div class="arena-page">
         <div class="arena-header">
           <div class="arena-logo">⚔️</div>
           <h1 class="arena-title">超级竞技场</h1>
-          <p class="arena-subtitle">英语 PK 对战 · 比拼词汇与语法</p>
+          <p class="arena-subtitle">英语 PK 对战 · 争夺战神之位</p>
         </div>
 
-        <div class="arena-stats">
-          <div class="arena-stat-item">
-            <span class="arena-stat-num">${this.getRecord().wins}</span>
-            <span class="arena-stat-label">胜利</span>
+        <!-- 当前段位卡片 -->
+        <div class="rank-card" style="background: linear-gradient(135deg, ${rd.rankColor}33, ${rd.rankColor}11); border: 1px solid ${rd.rankColor}66;">
+          <div class="rank-card-row">
+            <div class="rank-icon-lg" style="color: ${rd.rankColor}">${rd.rankIcon}</div>
+            <div class="rank-info">
+              <div class="rank-name-lg" style="color: ${rd.rankColor}">${rd.levelText}</div>
+              <div class="rank-stars">
+                ${Array.from({ length: this.STARS_PER_LEVEL }).map((_, i) => `<span class="rank-star ${i < rd.stars ? 'on' : ''}">★</span>`).join('')}
+              </div>
+            </div>
+            <div class="rank-stat-col">
+              <div class="rank-stat-num">${rd.total}</div>
+              <div class="rank-stat-label">总场次</div>
+            </div>
+            <div class="rank-stat-col">
+              <div class="rank-stat-num" style="color: var(--green)">${rd.winRate}%</div>
+              <div class="rank-stat-label">胜率</div>
+            </div>
           </div>
-          <div class="arena-stat-item">
-            <span class="arena-stat-num">${this.getRecord().losses}</span>
-            <span class="arena-stat-label">失败</span>
+          <div class="rank-progress-row">
+            <span class="rank-progress-label">积分 ${rd.points} / ${this.POINTS_PER_STAR}</span>
+            <div class="rank-progress-bar">
+              <div class="rank-progress-fill" style="width: ${progressPct}%; background: ${rd.rankColor}"></div>
+            </div>
           </div>
-          <div class="arena-stat-item">
-            <span class="arena-stat-num">${this.getRecord().total}</span>
-            <span class="arena-stat-label">总场次</span>
-          </div>
-          <div class="arena-stat-item">
-            <span class="arena-stat-num">${this.getRecord().winRate}%</span>
-            <span class="arena-stat-label">胜率</span>
-          </div>
+          <p class="muted" style="font-size:12px;margin-top:8px;text-align:center">100 积分 = 1 星 · 3 星升段</p>
         </div>
 
         <div class="arena-modes">
@@ -127,35 +265,20 @@ ArenaView = {
             <li>你和对手同时答题，答对得分</li>
             <li>答得越快得分越高（基础 10 分 + 速度奖励）</li>
             <li>5 题结束后，总分高者获胜</li>
+            <li>对战后系统自动评分（满分 100）：胜利 100% 兑换积分，平局 60%，失败 30%</li>
+            <li>100 积分 = 1 颗星，集满 3 颗星自动升段</li>
           </ul>
         </div>
       </div>
     `;
   },
 
-  // 获取战绩
-  getRecord() {
-    const r = JSON.parse(localStorage.getItem('lingua_arena_record') || '{"wins":0,"losses":0,"total":0}');
-    r.winRate = r.total > 0 ? Math.round(r.wins / r.total * 100) : 0;
-    return r;
-  },
-
-  saveRecord(result) {
-    const r = this.getRecord();
-    r.total++;
-    if (result === 'win') r.wins++;
-    else r.losses++;
-    localStorage.setItem('lingua_arena_record', JSON.stringify({ wins: r.wins, losses: r.losses, total: r.total }));
-  },
-
-  // 随机匹配
   startRandomMatch() {
     const bot = this.BOT_POOL[Math.floor(Math.random() * this.BOT_POOL.length)];
     App.toast('匹配成功！对手：' + bot.name, 'success');
     setTimeout(() => this.startPK(bot, 'random'), 800);
   },
 
-  // 显示好友邀请提示
   showFriendInvite() {
     const friends = ProfileView.getFriends();
     if (friends.length === 0) {
@@ -166,7 +289,6 @@ ArenaView = {
     App.toast('在下方好友列表中点击「挑战」即可开始 PK');
   },
 
-  // 好友 PK
   startFriendPK(index) {
     const friends = ProfileView.getFriends();
     if (index < 0 || index >= friends.length) return;
@@ -182,7 +304,6 @@ ArenaView = {
     setTimeout(() => this.startPK(opponent, 'friend'), 800);
   },
 
-  // 从题库随机抽取 5 题
   pickQuestions() {
     const pool = [...this.QUESTIONS];
     const picked = [];
@@ -193,18 +314,15 @@ ArenaView = {
     return picked;
   },
 
-  // 模拟对手答题（AI 智能度随机）
   simulateOpponent(questions) {
-    // 对手每题答对的概率 50%-85%
     const accuracy = 0.5 + Math.random() * 0.35;
     return questions.map(() => {
       const correct = Math.random() < accuracy;
-      const time = 3 + Math.random() * 8; // 3-11秒
+      const time = 3 + Math.random() * 8;
       return { correct, time, score: correct ? Math.round(10 + Math.max(0, (10 - time)) * 1.5) : 0 };
     });
   },
 
-  // 开始 PK
   startPK(opponent, mode) {
     const questions = this.pickQuestions();
     this.state = {
@@ -221,7 +339,6 @@ ArenaView = {
     this.renderQuestion();
   },
 
-  // 渲染当前题目
   renderQuestion() {
     const view = document.getElementById('view');
     if (!view || !this.state) return;
@@ -231,7 +348,6 @@ ArenaView = {
 
     view.innerHTML = `
       <div class="pk-page">
-        <!-- 对战双方 -->
         <div class="pk-players">
           <div class="pk-player pk-me">
             <div class="pk-avatar">${(App.currentUser.nickname || App.currentUser.username || '?')[0].toUpperCase()}</div>
@@ -246,12 +362,10 @@ ArenaView = {
           </div>
         </div>
 
-        <!-- 进度条 -->
         <div class="pk-progress">
           ${questions.map((_, i) => `<div class="pk-progress-dot ${i < currentIdx ? 'done' : ''} ${i === currentIdx ? 'current' : ''}"></div>`).join('')}
         </div>
 
-        <!-- 题目 -->
         <div class="pk-question-card">
           <div class="pk-q-num">第 ${currentIdx + 1} / ${questions.length} 题</div>
           <div class="pk-q-text">${App.escape(q.q)}</div>
@@ -268,7 +382,6 @@ ArenaView = {
     `;
   },
 
-  // 答题
   answer(idx) {
     if (!this.state) return;
     const { questions, currentIdx } = this.state;
@@ -281,7 +394,6 @@ ArenaView = {
     this.state.myScore += score;
     this.state.oppScore += this.state.oppAnswers[currentIdx].score;
 
-    // 显示答题反馈
     const options = document.querySelectorAll('.pk-option');
     options.forEach(opt => {
       opt.style.pointerEvents = 'none';
@@ -300,16 +412,24 @@ ArenaView = {
     }, 1200);
   },
 
-  // 显示结果
   showResult() {
     const view = document.getElementById('view');
     if (!view || !this.state) return;
-    const { opponent, myScore, oppScore, myAnswers, oppAnswers } = this.state;
+    const { opponent, myScore, oppScore, myAnswers, oppAnswers, questions } = this.state;
     const myCorrect = myAnswers.filter(a => a.correct).length;
     const oppCorrect = oppAnswers.filter(a => a.correct).length;
     const result = myScore > oppScore ? 'win' : (myScore < oppScore ? 'lose' : 'draw');
 
-    if (result !== 'draw') this.saveRecord(result);
+    // 评分 & 段位计算
+    const rating = this.calculateScore(myAnswers, questions.length);
+    const changes = this.applyScore(rating.score, result);
+    const rd = this.getRankDisplay();
+    const prevDisplay = changes.prevLevelText;
+    const newDisplay = changes.newLevelText;
+    const promoted = changes.levelsGained > 0;
+
+    const savedState = JSON.parse(JSON.stringify(this.state));
+    this.state = null;
 
     view.innerHTML = `
       <div class="pk-result-page">
@@ -334,12 +454,70 @@ ArenaView = {
           </div>
         </div>
 
+        <!-- 评分卡片 -->
+        <div class="rating-card">
+          <div class="rating-header">
+            <span class="rating-label">综合评分</span>
+            <span class="rating-score">${rating.score}<span class="rating-max">/100</span></span>
+          </div>
+          <div class="rating-breakdown">
+            <div class="rating-item">
+              <span>正确率 ${Math.round(rating.correct / 5 * 100)}%</span>
+              <span>${rating.accScore} 分</span>
+            </div>
+            <div class="rating-item">
+              <span>速度（平均 ${rating.avgTime.toFixed(1)}s）</span>
+              <span>${rating.speedScore} 分</span>
+            </div>
+          </div>
+          <div class="rating-gain-row">
+            <span>本次获得积分</span>
+            <span class="rating-gain">+${changes.earnedPoints}</span>
+          </div>
+        </div>
+
+        <!-- 段位变化 -->
+        <div class="rank-change-card" style="border: 1px solid ${rd.rankColor}55;">
+          ${promoted ? `
+            <div class="rank-change-head promote">🎉 升段！</div>
+          ` : changes.starsGained > 0 ? `
+            <div class="rank-change-head gain">✨ 获得 ${changes.starsGained} 颗星</div>
+          ` : changes.maxReached ? `
+            <div class="rank-change-head max">🔥 已达最高段位！</div>
+          ` : `
+            <div class="rank-change-head">📈 段位未变化</div>
+          `}
+          <div class="rank-change-row">
+            <div class="rank-change-item">
+              <div class="rank-change-label">之前</div>
+              <div class="rank-change-level">${prevDisplay}</div>
+              <div class="rank-stars">
+                ${Array.from({ length: 3 }).map((_, i) => `<span class="rank-star">★</span>`).join('')}
+              </div>
+            </div>
+            <div class="rank-change-arrow">→</div>
+            <div class="rank-change-item">
+              <div class="rank-change-label">当前</div>
+              <div class="rank-change-level" style="color: ${rd.rankColor}">${newDisplay}</div>
+              <div class="rank-stars">
+                ${Array.from({ length: 3 }).map((_, i) => `<span class="rank-star ${i < rd.stars ? 'on' : ''}">★</span>`).join('')}
+              </div>
+            </div>
+          </div>
+          <div class="rank-change-progress">
+            <span>积分 ${rd.points} / ${this.POINTS_PER_STAR}</span>
+          </div>
+        </div>
+
         <div class="pk-result-actions">
-          <button class="btn btn-primary btn-block" onclick="ArenaView.startPK(${JSON.stringify(this.state.opponent).replace(/"/g, '&quot;')}, '${this.state.mode}')">再来一局</button>
+          <button class="btn btn-primary btn-block" onclick='ArenaView.reMatch(${JSON.stringify(savedState.opponent)}, "${savedState.mode}")'>再来一局</button>
           <button class="btn btn-ghost btn-block" style="margin-top:10px" onclick="App.navigate('/arena')">返回竞技场</button>
         </div>
       </div>
     `;
-    this.state = null;
+  },
+
+  reMatch(opponent, mode) {
+    this.startPK(opponent, mode);
   },
 };

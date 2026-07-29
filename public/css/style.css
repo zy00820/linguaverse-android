@@ -740,3 +740,114 @@ input:checked + .slider::before {
 .pk-result-vs { font-size: 18px; font-weight: 800; color: var(--text-dim); }
 
 .pk-result-actions { max-width: 300px; margin: 0 auto; }
+
+/* ===== 段位系统 ===== */
+.rank-card {
+  border-radius: 18px; padding: 20px; margin-bottom: 24px;
+  backdrop-filter: blur(10px);
+}
+.rank-card-row {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+.rank-icon-lg {
+  font-size: 48px; flex-shrink: 0;
+  filter: drop-shadow(0 2px 10px currentColor);
+}
+.rank-info { flex: 1; min-width: 120px; }
+.rank-name-lg {
+  font-size: 22px; font-weight: 800; letter-spacing: 1px;
+  text-shadow: 0 2px 12px currentColor;
+}
+.rank-stars {
+  display: flex; gap: 4px; margin-top: 6px;
+}
+.rank-star {
+  color: var(--border); font-size: 20px;
+  transition: all .2s;
+}
+.rank-star.on {
+  color: #FFD700;
+  filter: drop-shadow(0 0 4px rgba(255,215,0,.8));
+}
+.rank-stat-col {
+  text-align: center; min-width: 56px;
+}
+.rank-stat-num {
+  font-size: 22px; font-weight: 800;
+}
+.rank-stat-label {
+  font-size: 11px; color: var(--text-dim); margin-top: 2px;
+}
+.rank-progress-row {
+  margin-top: 16px;
+}
+.rank-progress-label {
+  font-size: 12px; color: var(--text-dim); display: block; margin-bottom: 6px;
+}
+.rank-progress-bar {
+  height: 8px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden;
+}
+.rank-progress-fill {
+  height: 100%; border-radius: 99px; transition: width .4s ease;
+  box-shadow: 0 0 8px currentColor;
+}
+
+/* 评分卡片 */
+.rating-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 18px 20px; margin: 0 0 16px;
+}
+.rating-header {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px dashed var(--border);
+}
+.rating-label { font-size: 14px; color: var(--text-dim); font-weight: 600; }
+.rating-score {
+  font-size: 36px; font-weight: 900; color: var(--primary-2);
+  font-family: monospace;
+}
+.rating-max { font-size: 14px; color: var(--text-dim); font-weight: 600; }
+.rating-breakdown { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.rating-item {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 13px;
+}
+.rating-item span:first-child { color: var(--text-dim); }
+.rating-item span:last-child { font-weight: 700; color: var(--text); }
+.rating-gain-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-top: 12px; border-top: 1px dashed var(--border);
+  font-size: 15px; font-weight: 700;
+}
+.rating-gain {
+  color: var(--green); font-size: 18px;
+}
+
+/* 段位变化卡片 */
+.rank-change-card {
+  background: var(--card);
+  border-radius: 16px; padding: 18px 20px; margin: 0 0 24px;
+}
+.rank-change-head {
+  text-align: center; font-size: 15px; font-weight: 700;
+  margin-bottom: 16px; color: var(--text-dim);
+}
+.rank-change-head.promote { color: var(--green); font-size: 18px; }
+.rank-change-head.gain { color: var(--primary-2); }
+.rank-change-head.max { color: var(--red); }
+.rank-change-row {
+  display: flex; align-items: center; justify-content: space-around;
+  padding: 16px 0; background: var(--bg-2); border-radius: 12px;
+  margin-bottom: 12px;
+}
+.rank-change-item { text-align: center; flex: 1; }
+.rank-change-label { font-size: 11px; color: var(--text-dim); margin-bottom: 4px; }
+.rank-change-level {
+  font-size: 15px; font-weight: 800; margin-bottom: 6px;
+}
+.rank-change-arrow {
+  font-size: 22px; font-weight: 800; color: var(--text-dim);
+}
+.rank-change-progress {
+  text-align: center; font-size: 12px; color: var(--text-dim);
+}
