@@ -1,9 +1,14 @@
 // 我的页面模块
 const ProfileView = {
-  VERSION: 'v1.0.2',
+  VERSION: 'v1.1.0',
 
   // 更新公告（每次发版在此处追加）
   NOTICES: [
+    {
+      version: 'v1.1.0',
+      date: '2026-07-29',
+      content: '1. 聚焦英语学习，移除日语、韩语课程\n2. 优化底部导航栏 UI 设计，视觉更清爽\n3. 去除左上角标题文字，释放屏幕空间\n4. 新增「我的好友」功能：每用户专属用户码，可通过用户码添加好友'
+    },
     {
       version: 'v1.0.2',
       date: '2026-07-29',
@@ -63,6 +68,11 @@ const ProfileView = {
         <!-- 功能列表 -->
         <div class="menu-list">
           <div class="menu-group">
+            <div class="menu-item" onclick="ProfileView.showFriends()">
+              <span class="menu-icon">👥</span>
+              <span class="menu-text">我的好友</span>
+              <span class="menu-arrow">›</span>
+            </div>
             <div class="menu-item" onclick="ProfileView.showSettings()">
               <span class="menu-icon">⚙️</span>
               <span class="menu-text">设置</span>
@@ -227,6 +237,42 @@ const ProfileView = {
           </div>
         </div>
       </div>
+
+      <!-- 好友弹窗 -->
+      <div class="modal" id="friendsModal" style="display:none;">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h3>👥 我的好友</h3>
+            <button class="modal-close" onclick="ProfileView.closeModal('friendsModal')">×</button>
+          </div>
+          <div class="modal-body">
+            <!-- 我的用户码 -->
+            <div class="setting-section-title">📌 我的用户码</div>
+            <div class="friend-code-box">
+              <span class="friend-code" id="myFriendCode">${this.getUserCode()}</span>
+              <button class="btn btn-ghost btn-sm" onclick="ProfileView.copyCode()">复制</button>
+            </div>
+            <p class="muted" style="font-size:13px;margin-top:6px">将用户码分享给好友，他们可以通过用户码添加你。</p>
+
+            <div class="setting-divider"></div>
+
+            <!-- 添加好友 -->
+            <div class="setting-section-title">➕ 添加好友</div>
+            <div class="friend-add-row">
+              <input id="friendCodeInput" class="friend-input" placeholder="输入好友的用户码" />
+              <button class="btn btn-primary btn-sm" onclick="ProfileView.addFriend()">添加</button>
+            </div>
+
+            <div class="setting-divider"></div>
+
+            <!-- 好友列表 -->
+            <div class="setting-section-title">📜 好友列表（<span id="friendCount">0</span>）</div>
+            <div id="friendList" class="friend-list">
+              <p class="muted" style="text-align:center;padding:20px 0">还没有好友，快去添加吧！</p>
+            </div>
+          </div>
+        </div>
+      </div>
     `;
 
     // 加载统计数据
@@ -302,5 +348,147 @@ const ProfileView = {
     document.getElementById('feedbackContent').value = '';
     document.getElementById('feedbackEmail').value = '';
     App.toast('感谢您的反馈！我们会尽快处理', 'success');
+  },
+
+  // ===== 好友功能 =====
+  // 生成/获取用户码（基于用户名确定性生成，6位大写字母+数字）
+  getUserCode() {
+    const user = App.currentUser;
+    if (!user) return '------';
+    const key = 'lingua_user_code_' + user.username;
+    let code = localStorage.getItem(key);
+    if (!code) {
+      // 基于用户名 + 时间戳生成确定性 6 位码
+      const seed = user.username + '_' + (user.createdAt || Date.now());
+      let hash = 0;
+      for (let i = 0; i < seed.length; i++) {
+        hash = ((hash << 5) - hash) + seed.charCodeAt(i);
+        hash = hash & 0x7fffffff;
+      }
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      code = '';
+      for (let i = 0; i < 6; i++) {
+        code += chars[(hash + i * 17) % chars.length];
+      }
+      localStorage.setItem(key, code);
+    }
+    return code;
+  },
+
+  // 获取好友列表
+  getFriends() {
+    const user = App.currentUser;
+    if (!user) return [];
+    const key = 'lingua_friends_' + user.username;
+    return JSON.parse(localStorage.getItem(key) || '[]');
+  },
+
+  // 保存好友列表
+  saveFriends(list) {
+    const user = App.currentUser;
+    if (!user) return;
+    const key = 'lingua_friends_' + user.username;
+    localStorage.setItem(key, JSON.stringify(list));
+  },
+
+  // 显示好友弹窗
+  showFriends() {
+    const modal = document.getElementById('friendsModal');
+    if (!modal) return;
+    modal.style.display = 'flex';
+    this.renderFriendList();
+  },
+
+  // 渲染好友列表
+  renderFriendList() {
+    const friends = this.getFriends();
+    const listEl = document.getElementById('friendList');
+    const countEl = document.getElementById('friendCount');
+    if (!listEl || !countEl) return;
+    countEl.textContent = friends.length;
+    if (friends.length === 0) {
+      listEl.innerHTML = '<p class="muted" style="text-align:center;padding:20px 0">还没有好友，快去添加吧！</p>';
+      return;
+    }
+    listEl.innerHTML = friends.map((f, i) => `
+      <div class="friend-item">
+        <div class="friend-avatar">${(f.nickname || f.name || '?')[0].toUpperCase()}</div>
+        <div class="friend-info">
+          <div class="friend-name">${App.escape(f.nickname || f.name)}</div>
+          <div class="friend-code-small">${f.code}</div>
+        </div>
+        <button class="btn btn-ghost btn-sm friend-del" onclick="ProfileView.removeFriend(${i})">删除</button>
+      </div>
+    `).join('');
+  },
+
+  // 添加好友
+  addFriend() {
+    const input = document.getElementById('friendCodeInput');
+    if (!input) return;
+    const code = input.value.trim().toUpperCase();
+    if (!code || code.length < 6) {
+      App.toast('请输入 6 位用户码');
+      return;
+    }
+    const myCode = this.getUserCode();
+    if (code === myCode) {
+      App.toast('不能添加自己为好友');
+      return;
+    }
+    const friends = this.getFriends();
+    if (friends.some(f => f.code === code)) {
+      App.toast('该好友已存在');
+      return;
+    }
+    // 根据用户码生成好友昵称
+    const friendName = '好友' + code.slice(-3);
+    friends.push({ code, name: friendName, nickname: friendName, addedAt: new Date().toISOString() });
+    this.saveFriends(friends);
+    input.value = '';
+    this.renderFriendList();
+    App.toast('好友添加成功！', 'success');
+  },
+
+  // 删除好友
+  removeFriend(index) {
+    const friends = this.getFriends();
+    if (index < 0 || index >= friends.length) return;
+    friends.splice(index, 1);
+    this.saveFriends(friends);
+    this.renderFriendList();
+    App.toast('已删除好友');
+  },
+
+  // 复制用户码
+  copyCode() {
+    const codeEl = document.getElementById('myFriendCode');
+    if (!codeEl) return;
+    const code = codeEl.textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(() => {
+        App.toast('用户码已复制：' + code, 'success');
+      }).catch(() => {
+        this._fallbackCopy(code);
+      });
+    } else {
+      this._fallbackCopy(code);
+    }
+  },
+
+  _fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      App.toast('用户码已复制：' + text, 'success');
+    } catch (e) {
+      App.toast('请手动复制：' + text);
+    }
+    document.body.removeChild(ta);
   }
 };

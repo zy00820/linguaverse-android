@@ -7,8 +7,8 @@ android {
         applicationId "app.linguaverse"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "1.0.2"
+        versionCode 3
+        versionName "1.1.0"
         // Android 16 (API 36) 适配：声明支持 16KB 设备页大小
         androidResources {
             noCompress += ['']

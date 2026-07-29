@@ -33,16 +33,6 @@ Views.auth = function (mode = 'login') {
           <label>密码</label>
           <input id="f_password" type="password" placeholder="至少6个字符" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}" />
         </div>
-        ${mode === 'register' ? `
-          <div class="form-group">
-            <label>目标语言</label>
-            <select id="f_lang">
-              <option value="en">🇬🇧 英语</option>
-              <option value="ja">🇯🇵 日语</option>
-              <option value="ko">🇰🇷 韩语</option>
-            </select>
-          </div>
-        ` : ''}
         <div class="auth-err" id="authErr"></div>
         <button class="btn btn-primary btn-block" type="submit" style="margin-top:8px">
           ${mode === 'login' ? '登录' : '创建账号'}
@@ -83,9 +73,8 @@ Views.auth = function (mode = 'login') {
         res = await API.auth.login({ username: usernameVal, password: passwordVal });
       } else {
         const nicknameEl = document.getElementById('f_nickname');
-        const langEl = document.getElementById('f_lang');
         const nickname = nicknameEl ? nicknameEl.value.trim() : '';
-        const targetLanguage = langEl ? langEl.value : 'en';
+        const targetLanguage = 'en';
         res = await API.auth.register({ username: usernameVal, password: passwordVal, nickname, targetLanguage });
       }
       API.setToken(res.token);

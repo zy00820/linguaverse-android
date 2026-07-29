@@ -16,8 +16,8 @@ Views.dashboard = async function () {
   if (!App.currentUser) {
     view.innerHTML = `
       <div class="hero">
-        <h1>沉浸式多语种学习<br/>从这里开始 ✨</h1>
-        <p>分级课程体系 · 互动式学习模块 · 智能学习路径 · 社区激励。覆盖英语、日语、韩语，让你在沉浸中掌握一门新语言。</p>
+        <h1>沉浸式英语学习<br/>从这里开始 ✨</h1>
+        <p>分级课程体系 · 互动式学习模块 · 智能学习路径 · 社区激励。专注英语学习，让你在沉浸中掌握一门新语言。</p>
         <div class="flex gap-12" style="flex-wrap:wrap">
           <button class="btn btn-primary" onclick="Views.auth('register')">免费开始学习</button>
           <button class="btn btn-ghost" onclick="Views.auth('login')">已有账号，登录</button>
