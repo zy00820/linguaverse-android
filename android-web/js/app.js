@@ -5,6 +5,10 @@ const App = {
 
   // ===== 初始化 =====
   async init() {
+    // 确保 DOM 已就绪
+    if (document.readyState === 'loading') {
+      await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
+    }
     this.bindRouter();
     const token = API.getToken();
     if (token) {
@@ -14,6 +18,7 @@ const App = {
         this.currentUser = null;
       }
     }
+    // DOM 就绪后再渲染
     this.renderNav();
     this.handleRoute();
   },
@@ -79,6 +84,7 @@ const App = {
   // ===== 导航渲染 =====
   renderNav() {
     const right = document.getElementById('topRight');
+    if (!right) return;
     if (this.currentUser) {
       const initial = (this.currentUser.nickname || this.currentUser.username || '?')[0].toUpperCase();
       right.innerHTML = `
@@ -96,13 +102,15 @@ const App = {
   // ===== 工具 =====
   toast(msg, type = '') {
     const t = document.getElementById('toast');
+    if (!t) return;
     t.textContent = msg;
     t.className = 'toast show ' + type;
     clearTimeout(this._toastTimer);
     this._toastTimer = setTimeout(() => { t.className = 'toast ' + type; }, 2800);
   },
   loader(msg = '加载中...') {
-    document.getElementById('view').innerHTML = `<div class="loader"><div class="spinner"></div>${msg}</div>`;
+    const v = document.getElementById('view');
+    if (v) v.innerHTML = `<div class="loader"><div class="spinner"></div>${msg}</div>`;
   },
   escape(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
