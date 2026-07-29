@@ -331,9 +331,26 @@ button { font-family: inherit; cursor: pointer; border: none; }
 
 /* 认证页 */
 .auth-wrap { max-width: 420px; margin: 60px auto; }
-.auth-tabs { display: flex; gap: 6px; margin-bottom: 24px; background: var(--card); padding: 6px; border-radius: 12px; }
+.auth-tabs { display: flex; gap: 6px; margin-bottom: 16px; background: var(--card); padding: 6px; border-radius: 12px; }
 .auth-tab { flex: 1; padding: 10px; border-radius: 8px; font-weight: 700; font-size: 14px; color: var(--text-dim); transition: all .18s; }
 .auth-tab.active { background: var(--grad); color: #fff; }
+
+/* 登录方式切换 */
+.login-type-tabs { display: flex; gap: 4px; margin-bottom: 20px; }
+.login-type-tab {
+  flex: 1; padding: 8px 12px; border-radius: 8px; font-weight: 600; font-size: 13px;
+  color: var(--text-dim); background: transparent; border: 1px solid var(--border);
+  transition: all .18s; text-align: center;
+}
+.login-type-tab.active {
+  color: var(--primary-2); border-color: var(--primary);
+  background: rgba(124,92,255,.12);
+}
+
+/* 验证码输入行 */
+.sms-row { display: flex; gap: 8px; }
+.sms-row input { flex: 1; }
+.sms-row button { white-space: nowrap; min-width: 90px; }
 .auth-err { color: var(--red); font-size: 13px; margin-top: 10px; min-height: 18px; }
 
 /* Toast */
