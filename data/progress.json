@@ -1,0 +1,74 @@
+{
+  "records": {
+    "u_1785250525184_xbonny": {
+      "userId": "u_1785250525184_xbonny",
+      "lessons": {
+        "en-A1-1": {
+          "courseId": "en",
+          "levelId": "A1",
+          "vocabulary": {
+            "correct": 6,
+            "total": 6,
+            "ratio": 1,
+            "done": true
+          },
+          "grammar": {
+            "correct": 3,
+            "total": 3,
+            "ratio": 1,
+            "done": true
+          },
+          "listening": {
+            "correct": 2,
+            "total": 2,
+            "ratio": 1,
+            "done": true
+          },
+          "speaking": {
+            "done": true,
+            "count": 4
+          },
+          "completed": true,
+          "score": 100
+        }
+      },
+      "languages": {
+        "en": {
+          "started": true,
+          "lessonsDone": 1,
+          "totalScore": 100
+        }
+      },
+      "streak": {
+        "count": 1,
+        "lastDate": "2026-07-28"
+      },
+      "points": 400,
+      "achievements": [
+        "perfect_vocab",
+        "perfect_grammar",
+        "perfect_listening",
+        "first_lesson",
+        "speaker",
+        "social_butterfly"
+      ],
+      "stats": {
+        "lessonsCompleted": 1,
+        "vocabularyCorrect": 6,
+        "grammarCorrect": 3,
+        "listeningCorrect": 2,
+        "speakingDone": 4,
+        "perfectModules": [
+          "vocabulary",
+          "grammar",
+          "listening"
+        ],
+        "postsCreated": 1,
+        "daysActive": [
+          "2026-07-28"
+        ]
+      },
+      "lastActive": "2026-07-28"
+    }
+  }
+}

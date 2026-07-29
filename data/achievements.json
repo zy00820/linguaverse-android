@@ -1,0 +1,25 @@
+{
+  "achievements": [
+    { "id": "first_lesson", "name": "初露锋芒", "icon": "🌱", "description": "完成第一节课", "points": 50, "condition": { "type": "lessons_completed", "value": 1 } },
+    { "id": "five_lessons", "name": "学习达人", "icon": "📚", "description": "完成5节课", "points": 150, "condition": { "type": "lessons_completed", "value": 5 } },
+    { "id": "ten_lessons", "name": "勤奋学子", "icon": "🎓", "description": "完成10节课", "points": 300, "condition": { "type": "lessons_completed", "value": 10 } },
+    { "id": "streak_3", "name": "三日不辍", "icon": "🔥", "description": "连续学习3天", "points": 100, "condition": { "type": "streak", "value": 3 } },
+    { "id": "streak_7", "name": "一周坚持", "icon": "⚡", "description": "连续学习7天", "points": 250, "condition": { "type": "streak", "value": 7 } },
+    { "id": "perfect_grammar", "name": "语法大师", "icon": "🧠", "description": "语法练习全对一次", "points": 80, "condition": { "type": "perfect_module", "module": "grammar" } },
+    { "id": "perfect_vocab", "name": "词汇能手", "icon": "🔤", "description": "单词练习全对一次", "points": 80, "condition": { "type": "perfect_module", "module": "vocabulary" } },
+    { "id": "perfect_listening", "name": "顺风耳", "icon": "👂", "description": "听力练习全对一次", "points": 80, "condition": { "type": "perfect_module", "module": "listening" } },
+    { "id": "speaker", "name": "开口说", "icon": "🎙️", "description": "完成第一次口语跟读", "points": 60, "condition": { "type": "speaking_done", "value": 1 } },
+    { "id": "polyglot", "name": "多语种探索者", "icon": "🌍", "description": "学习2种以上语言", "points": 200, "condition": { "type": "languages_started", "value": 2 } },
+    { "id": "social_butterfly", "name": "社交流星", "icon": "💬", "description": "在社区发布第一条动态", "points": 50, "condition": { "type": "posts_created", "value": 1 } },
+    { "id": "level_complete", "name": "关卡征服者", "icon": "🏆", "description": "完成一个完整级别", "points": 400, "condition": { "type": "level_completed" } }
+  ],
+  "ranks": [
+    { "min": 0, "name": "语言萌新", "icon": "🥚" },
+    { "min": 200, "name": "学徒", "icon": "🐣" },
+    { "min": 600, "name": "探索者", "icon": "🐥" },
+    { "min": 1200, "name": "能手", "icon": "🐦" },
+    { "min": 2000, "name": "专家", "icon": "🦅" },
+    { "min": 3500, "name": "大师", "icon": "🦉" },
+    { "min": 5000, "name": "语言之巅", "icon": "👑" }
+  ]
+}

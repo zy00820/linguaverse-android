@@ -1,0 +1,12 @@
+{
+  "users": [
+    {
+      "id": "u_1785250525184_xbonny",
+      "username": "tester1",
+      "password": "$2a$10$KN3NQIKNTTEDdr10NqoD9uDlzo99pcM2aBQPXzHZCX1fsZb0RDjHK",
+      "nickname": "测试用户",
+      "targetLanguage": "en",
+      "createdAt": "2026-07-28T14:55:25.184Z"
+    }
+  ]
+}

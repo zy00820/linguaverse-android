@@ -1,0 +1,17 @@
+{
+  "posts": [
+    {
+      "id": 1,
+      "title": "英语学习第一天",
+      "content": "今天完成了第一节英语课，感觉很不错！",
+      "lang": "en",
+      "author": "tester1",
+      "authorId": "u_1785250525184_xbonny",
+      "createdAt": "2026-07-28T14:55:48.366Z",
+      "likes": 0,
+      "likedBy": [],
+      "comments": []
+    }
+  ],
+  "nextId": 2
+}

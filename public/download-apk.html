@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LinguaVerse APK 下载</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: #333;
+  }
+  .card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 40px 30px;
+    max-width: 480px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    text-align: center;
+  }
+  .logo {
+    font-size: 56px;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: 28px;
+    color: #1a1a2e;
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .subtitle {
+    color: #6c757d;
+    font-size: 15px;
+    margin-bottom: 28px;
+    line-height: 1.5;
+  }
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 28px;
+    text-align: left;
+  }
+  .info-item {
+    background: #f8f9fa;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+  }
+  .info-label {
+    color: #6c757d;
+    font-size: 11px;
+    margin-bottom: 2px;
+  }
+  .info-value {
+    color: #1a1a2e;
+    font-weight: 600;
+  }
+  .download-btn {
+    display: block;
+    width: 100%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    text-decoration: none;
+    padding: 16px;
+    border-radius: 12px;
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .download-btn:active {
+    transform: scale(0.98);
+  }
+  .download-btn.secondary {
+    background: #f1f3f5;
+    color: #495057;
+    font-size: 14px;
+    padding: 12px;
+  }
+  .tip {
+    background: #fff3cd;
+    color: #856404;
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    margin-top: 16px;
+    text-align: left;
+    line-height: 1.5;
+  }
+  .tip strong { display: block; margin-bottom: 4px; }
+  .status {
+    margin-top: 16px;
+    font-size: 13px;
+    color: #6c757d;
+  }
+  #statusMsg {
+    margin-top: 8px;
+    padding: 8px;
+    border-radius: 8px;
+    font-size: 13px;
+    display: none;
+  }
+  #statusMsg.ok { background: #d4edda; color: #155724; display: block; }
+  #statusMsg.err { background: #f8d7da; color: #721c24; display: block; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">🌐</div>
+  <h1>LinguaVerse</h1>
+  <p class="subtitle">多语种学习 App · Android 安装包</p>
+
+  <div class="info-grid">
+    <div class="info-item">
+      <div class="info-label">文件名</div>
+      <div class="info-value">LinguaVerse-debug.apk</div>
+    </div>
+    <div class="info-item">
+      <div class="info-label">大小</div>
+      <div class="info-value">9.4 MB</div>
+    </div>
+    <div class="info-item">
+      <div class="info-label">Android 版本</div>
+      <div class="info-value">7.0+ (API 24+)</div>
+    </div>
+    <div class="info-item">
+      <div class="info-label">目标 SDK</div>
+      <div class="info-value">36 (Android 16)</div>
+    </div>
+  </div>
+
+  <a id="dlBtn" class="download-btn" href="LinguaVerse-debug.apk" download="LinguaVerse-debug.apk">
+    ⬇ 下载 APK 安装包
+  </a>
+  <a class="download-btn secondary" href="LinguaVerse-debug.apk">
+    点击打开（若下载按钮无效）
+  </a>
+
+  <div id="statusMsg"></div>
+
+  <div class="tip">
+    <strong>📱 安装步骤（小米平板 5）</strong>
+    1. 点击上方按钮下载 APK<br>
+    2. 下载完成后，打开「文件管理」→「Download」目录<br>
+    3. 点击 LinguaVerse-debug.apk 安装<br>
+    4. 首次会提示"禁止安装"，点「设置」→ 开启「允许此来源应用」<br>
+    5. 返回继续安装，桌面出现 LinguaVerse 图标即成功
+  </div>
+
+  <div class="status" id="status">正在检查 APK 文件...</div>
+</div>
+
+<script>
+  const statusEl = document.getElementById('status');
+  const msgEl = document.getElementById('statusMsg');
+  const btn = document.getElementById('dlBtn');
+
+  // 尝试 HEAD 请求检查 APK 是否在同目录可访问
+  fetch('LinguaVerse-debug.apk', { method: 'HEAD' })
+    .then(r => {
+      if (r.ok) {
+        statusEl.textContent = '✅ APK 文件就绪，可点击下载';
+        msgEl.className = 'ok';
+        msgEl.textContent = '文件可访问，点击下载按钮即可';
+      } else {
+        statusEl.textContent = '⚠️ APK 不在可访问目录';
+        msgEl.className = 'err';
+        msgEl.textContent = 'APK 文件不在 HTML 同目录，请告知 AI 需要将 APK 放到产物根目录';
+      }
+    })
+    .catch(() => {
+      statusEl.textContent = '⚠️ 无法直接访问 APK（可能是跨域限制）';
+      msgEl.className = 'err';
+      msgEl.textContent = '此分享环境无法直接下载 APK 文件，请尝试其他方式';
+    });
+</script>
+</body>
+</html>

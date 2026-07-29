@@ -1,0 +1,22 @@
+// Top-level build file — 纯本地 maven 仓库（沙箱 JVM 无法联网）
+
+buildscript {
+    repositories {
+        maven { url 'file:///root/maven-local' }
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.13.0'
+    }
+}
+
+apply from: "variables.gradle"
+
+allprojects {
+    repositories {
+        maven { url 'file:///root/maven-local' }
+    }
+}
+
+task clean(type: Delete) {
+    delete rootProject.buildDir
+}
