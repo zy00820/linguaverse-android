@@ -33,7 +33,7 @@ const App = {
     document.querySelectorAll('.nav-item').forEach(a => {
       a.classList.toggle('active', a.dataset.route === hash);
     });
-    const pub = ['/', '/courses', '/community', '/profile'].includes(hash) || hash.startsWith('/courses/');
+    const pub = ['/', '/courses', '/community', '/profile', '/arena'].includes(hash) || hash.startsWith('/courses/');
     if (!this.currentUser && !pub) {
       this.requireAuth();
       return;
@@ -52,6 +52,8 @@ const App = {
         Views.progress(); break;
       case 'community':
         Views.community(); break;
+      case 'arena':
+        ArenaView.render(); break;
       case 'achievements':
         Views.achievements(); break;
       case 'profile':

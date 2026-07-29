@@ -111,6 +111,15 @@ Views.dashboard = async function () {
       </div>
     ` : ''}
 
+    <div class="arena-banner" onclick="App.navigate('/arena')">
+      <div class="arena-banner-icon">⚔️</div>
+      <div class="arena-banner-text">
+        <h3>超级竞技场</h3>
+        <p>邀请好友 PK · 随机匹配对战</p>
+      </div>
+      <div class="arena-banner-go">GO ›</div>
+    </div>
+
     <div class="row-between" style="margin-top:28px;margin-bottom:16px">
       <h2 class="section-title" style="margin:0">📊 学习概览</h2>
       <button class="btn btn-ghost btn-sm" onclick="App.navigate('/progress')">查看详细进度</button>

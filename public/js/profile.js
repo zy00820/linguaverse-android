@@ -1,9 +1,14 @@
 // 我的页面模块
 const ProfileView = {
-  VERSION: 'v1.1.1',
+  VERSION: 'v1.1.2',
 
   // 更新公告（每次发版在此处追加）
   NOTICES: [
+    {
+      version: 'v1.1.2',
+      date: '2026-07-29',
+      content: '1. 新增「超级竞技场」模块\n2. 支持邀请好友进行英语 PK 对战\n3. 支持随机匹配对手进行 PK\n4. PK 包含 5 道英语题，比拼正确率与速度'
+    },
     {
       version: 'v1.1.1',
       date: '2026-07-29',
