@@ -1,69 +1,119 @@
-// API 请求封装
+// ===== 纯本地存储 API（无网络请求） =====
 const API = (() => {
-  const BASE = '/api';
+  const KEYS = {
+    token: 'tb_token',
+    users: 'tb_users',
+    settings: 'tb_settings',
+  };
 
   function getToken() {
-    return localStorage.getItem('lv_token');
-  }
-  function setToken(t) {
-    if (t) localStorage.setItem('lv_token', t);
-    else localStorage.removeItem('lv_token');
+    return localStorage.getItem(KEYS.token);
   }
 
-  async function request(path, options = {}) {
-    const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
-    const token = getToken();
-    if (token) headers['Authorization'] = 'Bearer ' + token;
-    try {
-      const res = await fetch(BASE + path, { ...options, headers });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const err = new Error(data.error || '请求失败');
-        err.status = res.status;
-        err.body = data;
-        throw err;
-      }
-      return data;
-    } catch (e) {
-      if (e.status === 401) {
-        // 登录失效
-        setToken(null);
-        if (typeof App !== 'undefined' && App.requireAuth) App.requireAuth();
-      }
-      throw e;
-    }
+  function setToken(t) {
+    if (t) localStorage.setItem(KEYS.token, t);
+    else localStorage.removeItem(KEYS.token);
+  }
+
+  // 获取所有用户（本地存储）
+  function getUsers() {
+    return JSON.parse(localStorage.getItem(KEYS.users) || '{}');
+  }
+
+  function saveUsers(users) {
+    localStorage.setItem(KEYS.users, JSON.stringify(users));
+  }
+
+  // 生成简单 token
+  function genToken(username) {
+    return 'local_' + username + '_' + Date.now().toString(36);
   }
 
   return {
-    getToken, setToken,
+    getToken,
+    setToken,
+
     auth: {
-      register: (b) => request('/auth/register', { method: 'POST', body: JSON.stringify(b) }),
-      login: (b) => request('/auth/login', { method: 'POST', body: JSON.stringify(b) }),
-      me: () => request('/me'),
+      register(data) {
+        const users = getUsers();
+        if (users[data.username]) {
+          throw new Error('用户名已存在');
+        }
+        const user = {
+          username: data.username,
+          password: data.password,
+          nickname: data.nickname || data.username,
+          createdAt: new Date().toISOString(),
+        };
+        users[data.username] = user;
+        saveUsers(users);
+        const token = genToken(data.username);
+        return Promise.resolve({
+          token,
+          user: { username: user.username, nickname: user.nickname, createdAt: user.createdAt },
+        });
+      },
+
+      login(data) {
+        const users = getUsers();
+        const user = users[data.username];
+        if (!user || user.password !== data.password) {
+          throw new Error('用户名或密码错误');
+        }
+        const token = genToken(data.username);
+        return Promise.resolve({
+          token,
+          user: { username: user.username, nickname: user.nickname, createdAt: user.createdAt },
+        });
+      },
+
+      me() {
+        const token = getToken();
+        if (!token) return Promise.resolve(null);
+        // 从 token 中提取用户名
+        const parts = token.split('_');
+        if (parts.length < 3) return Promise.resolve(null);
+        const username = parts.slice(1, -1).join('_');
+        const users = getUsers();
+        const user = users[username];
+        if (!user) return Promise.resolve(null);
+        return Promise.resolve({
+          username: user.username,
+          nickname: user.nickname,
+          createdAt: user.createdAt,
+        });
+      },
     },
-    courses: {
-      list: () => request('/courses'),
-      get: (id) => request('/courses/' + id),
-      lesson: (cid, lid, leid) => request(`/courses/${cid}/levels/${lid}/lessons/${leid}`),
+
+    // 设置存取
+    settings: {
+      get() {
+        return JSON.parse(localStorage.getItem(KEYS.settings) || '{}');
+      },
+      set(s) {
+        localStorage.setItem(KEYS.settings, JSON.stringify(s));
+      },
     },
-    learning: {
-      submit: (b) => request('/learning/submit', { method: 'POST', body: JSON.stringify(b) }),
+
+    // 通用数据导出
+    exportAll() {
+      const data = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('tb_')) {
+          data[key] = localStorage.getItem(key);
+        }
+      }
+      return data;
     },
-    progress: {
-      get: () => request('/progress'),
-      detail: () => request('/progress/detail'),
-    },
-    recommend: {
-      get: () => request('/recommend'),
-    },
-    community: {
-      list: (lang) => request('/community' + (lang ? '?lang=' + lang : '')),
-      create: (b) => request('/community', { method: 'POST', body: JSON.stringify(b) }),
-      like: (id) => request('/community/' + id + '/like', { method: 'POST' }),
-      comment: (id, content) => request('/community/' + id + '/comment', { method: 'POST', body: JSON.stringify({ content }) }),
-    },
-    achievements: {
-      get: () => request('/achievements'),
+
+    // 通用数据导入
+    importAll(data) {
+      Object.keys(data).forEach(key => {
+        if (key.startsWith('tb_')) {
+          localStorage.setItem(key, data[key]);
+        }
+      });
     },
   };
 })();

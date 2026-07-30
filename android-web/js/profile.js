@@ -1,55 +1,16 @@
-// 我的页面模块
+// ===== 我的页面 =====
 const ProfileView = {
-  VERSION: 'v1.1.3',
-
-  // 更新公告（每次发版在此处追加）
-  NOTICES: [
-    {
-      version: 'v1.1.3',
-      date: '2026-07-29',
-      content: '1. 超级竞技场新增段位系统：青铜→白银→黄金→铂金→钻石→大师→王者→战神\n2. 每段 3-5 级，累计共 30 级段位进阶\n3. 对战后系统自动评分（满分 100），1:1 兑换积分\n4. 100 积分 = 1 颗星，集满 3 颗星自动升段'
-    },
-    {
-      version: 'v1.1.2',
-      date: '2026-07-29',
-      content: '1. 新增「超级竞技场」模块\n2. 支持邀请好友进行英语 PK 对战\n3. 支持随机匹配对手进行 PK\n4. PK 包含 5 道英语题，比拼正确率与速度'
-    },
-    {
-      version: 'v1.1.1',
-      date: '2026-07-29',
-      content: '1. 新增手机号 + 验证码登录方式\n2. 登录页支持「账号密码」与「手机验证码」两种模式切换\n3. 验证码本地模拟发送，输入手机号即可获取 6 位验证码'
-    },
-    {
-      version: 'v1.1.0',
-      date: '2026-07-29',
-      content: '1. 聚焦英语学习，移除日语、韩语课程\n2. 优化底部导航栏 UI 设计，视觉更清爽\n3. 去除左上角标题文字，释放屏幕空间\n4. 新增「我的好友」功能：每用户专属用户码，可通过用户码添加好友'
-    },
-    {
-      version: 'v1.0.2',
-      date: '2026-07-29',
-      content: '1. 修复登录时偶发的「Cannot set properties of null」报错\n2. 放大底部四个导航按钮（图标 28px、文字 13px），点击更舒适\n3. 优化表单元素引用安全检查，提升稳定性'
-    },
-    {
-      version: 'v1.0.1',
-      date: '2026-07-29',
-      content: '1. 新增中考3500词汇课程（5 个 CEFR 级别、25 节课、500+ 高频词）\n2. 底部导航重构为四个模块：学习中心 / 社区 / 课程 / 我的\n3. 设置页新增公告、检查更新、版本号显示\n4. 「动态」改回「社区」命名'
-    },
-    {
-      version: 'v1.0.0',
-      date: '2026-07-28',
-      content: '1. 首次发布\n2. 支持英语、日语、韩语多语种学习\n3. 分级课程体系（CEFR A1-C2）\n4. 互动式学习模块：单词记忆、语法练习、听力训练、口语跟读\n5. 学习进度追踪、用户注册登录、社区交流、成就激励'
-    }
-  ],
+  VERSION: 'v1.0.6',
 
   render() {
+    const view = document.getElementById('view');
+    if (!view) return;
     const user = App.currentUser;
     const initial = user ? (user.nickname || user.username || '?')[0].toUpperCase() : '?';
+    const shizukuStatus = localStorage.getItem('tb_shizuku_status') || '未检测';
+    const shizukuText = shizukuStatus === 'granted' ? '✅ 已授权' : shizukuStatus === 'denied' ? '❌ 未授权' : '⚠️ 未检测';
+    const darkMode = document.body.classList.contains('dark');
 
-    const view = document.getElementById('view');
-    if (!view) {
-      console.error('找不到 #view 元素');
-      return;
-    }
     view.innerHTML = `
       <div class="profile-page">
         <!-- 用户信息卡片 -->
@@ -57,50 +18,70 @@ const ProfileView = {
           <div class="profile-avatar">${initial}</div>
           <div class="profile-info">
             <h2>${App.escape(user?.nickname || user?.username || '未登录')}</h2>
-            <p class="profile-email">${App.escape(user?.email || '')}</p>
+            <p>${App.escape(user?.username || '')}</p>
           </div>
-          ${!user ? `<button class="btn btn-primary" onclick="Views.auth('login')">登录 / 注册</button>` : ''}
+          ${!user ? `<button class="btn btn-primary btn-sm" onclick="Views.auth('login')">登录</button>` : ''}
         </div>
-
-        ${user ? `
-        <!-- 学习统计 -->
-        <div class="profile-stats">
-          <div class="stat-item">
-            <span class="stat-num" id="statDays">0</span>
-            <span class="stat-label">连续学习</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-num" id="statWords">0</span>
-            <span class="stat-label">已学单词</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-num" id="statPts">0</span>
-            <span class="stat-label">总积分</span>
-          </div>
-        </div>
-        ` : ''}
 
         <!-- 功能列表 -->
         <div class="menu-list">
+          <!-- 设置组 -->
           <div class="menu-group">
-            <div class="menu-item" onclick="ProfileView.showFriends()">
-              <span class="menu-icon">👥</span>
-              <span class="menu-text">我的好友</span>
+            <div class="menu-item">
+              <span class="menu-icon">🌙</span>
+              <span class="menu-text">深色模式</span>
+              <label class="switch">
+                <input type="checkbox" id="darkModeToggle" ${darkMode ? 'checked' : ''} onchange="ProfileView.toggleDarkMode(this.checked)">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="menu-item">
+              <span class="menu-icon">🔔</span>
+              <span class="menu-text">通知设置</span>
+              <label class="switch">
+                <input type="checkbox" id="notifyToggle" ${ProfileView.getSetting('notify', false) ? 'checked' : ''} onchange="ProfileView.setSetting('notify', this.checked)">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="menu-item">
+              <span class="menu-icon">🚫</span>
+              <span class="menu-text">自动更新屏蔽</span>
+              <label class="switch">
+                <input type="checkbox" id="blockUpdateToggle" ${ProfileView.getSetting('blockUpdate', false) ? 'checked' : ''} onchange="ProfileView.setSetting('blockUpdate', this.checked)">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 数据组 -->
+          <div class="menu-group">
+            <div class="menu-item" onclick="ProfileView.exportData()">
+              <span class="menu-icon">📤</span>
+              <span class="menu-text">导出数据</span>
               <span class="menu-arrow">›</span>
             </div>
-            <div class="menu-item" onclick="ProfileView.showSettings()">
-              <span class="menu-icon">⚙️</span>
-              <span class="menu-text">设置</span>
+            <div class="menu-item" onclick="ProfileView.importData()">
+              <span class="menu-icon">📥</span>
+              <span class="menu-text">导入数据</span>
               <span class="menu-arrow">›</span>
+            </div>
+          </div>
+
+          <!-- 信息组 -->
+          <div class="menu-group">
+            <div class="menu-item" onclick="ProfileView.showShizukuStatus()">
+              <span class="menu-icon">🔐</span>
+              <span class="menu-text">Shizuku 权限</span>
+              <span class="menu-value">${shizukuText}</span>
             </div>
             <div class="menu-item" onclick="ProfileView.showAbout()">
               <span class="menu-icon">ℹ️</span>
-              <span class="menu-text">关于开发者</span>
-              <span class="menu-arrow">›</span>
+              <span class="menu-text">关于软件</span>
+              <span class="menu-value">${ProfileView.VERSION}</span>
             </div>
-            <div class="menu-item" onclick="ProfileView.showFeedback()">
-              <span class="menu-icon">💬</span>
-              <span class="menu-text">问题反馈</span>
+            <div class="menu-item" onclick="ProfileView.showNotices()">
+              <span class="menu-icon">📢</span>
+              <span class="menu-text">更新日志</span>
               <span class="menu-arrow">›</span>
             </div>
           </div>
@@ -116,394 +97,196 @@ const ProfileView = {
         </div>
       </div>
 
-      <!-- 设置弹窗 -->
-      <div class="modal" id="settingsModal" style="display:none;">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h3>⚙️ 设置</h3>
-            <button class="modal-close" onclick="ProfileView.closeModal('settingsModal')">×</button>
-          </div>
-          <div class="modal-body">
-            <!-- 公告 -->
-            <div class="setting-section-title">📢 更新公告</div>
-            <div class="setting-notice-list">
-              ${this.NOTICES.map(n => `
-                <div class="notice-item">
-                  <div class="notice-head">
-                    <span class="notice-version">${n.version}</span>
-                    <span class="notice-date">${n.date}</span>
-                  </div>
-                  <div class="notice-content">${n.content.replace(/\n/g, '<br>')}</div>
-                </div>
-              `).join('')}
-            </div>
-
-            <div class="setting-divider"></div>
-
-            <!-- 学习设置 -->
-            <div class="setting-section-title">📚 学习设置</div>
-            <div class="setting-item">
-              <span>深色模式</span>
-              <label class="switch">
-                <input type="checkbox" checked disabled>
-                <span class="slider"></span>
-              </label>
-            </div>
-            <div class="setting-item">
-              <span>学习提醒</span>
-              <label class="switch">
-                <input type="checkbox" id="notifyToggle">
-                <span class="slider"></span>
-              </label>
-            </div>
-            <div class="setting-item">
-              <span>发音语速</span>
-              <select id="speechRate" class="setting-select">
-                <option value="0.5">慢速</option>
-                <option value="0.75">较慢</option>
-                <option value="1" selected>正常</option>
-                <option value="1.25">较快</option>
-                <option value="1.5">快速</option>
-              </select>
-            </div>
-            <div class="setting-item">
-              <span>自动播放发音</span>
-              <label class="switch">
-                <input type="checkbox" id="autoPlay" checked>
-                <span class="slider"></span>
-              </label>
-            </div>
-
-            <div class="setting-divider"></div>
-
-            <!-- 关于 -->
-            <div class="setting-section-title">📦 关于</div>
-            <div class="setting-item">
-              <span>版本号</span>
-              <span class="setting-value">${ProfileView.VERSION}</span>
-            </div>
-            <div class="setting-item" onclick="ProfileView.checkUpdate()" style="cursor:pointer;">
-              <span>检查更新</span>
-              <span class="setting-value" id="updateStatus">检查 ›</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <!-- 关于弹窗 -->
-      <div class="modal" id="aboutModal" style="display:none;">
+      <div class="modal" id="aboutModal" style="display:none">
         <div class="modal-content">
           <div class="modal-header">
-            <h3>ℹ️ 关于开发者</h3>
+            <h3>ℹ️ 关于软件</h3>
             <button class="modal-close" onclick="ProfileView.closeModal('aboutModal')">×</button>
           </div>
-          <div class="modal-body about-content">
-            <div class="about-logo">🌐</div>
-            <h2>LinguaVerse</h2>
-            <p class="about-version">${ProfileView.VERSION}</p>
-            <p class="about-desc">沉浸式多语种学习平台</p>
-
-            <div class="dev-card">
-              <div class="dev-avatar">👨‍💻</div>
-              <div class="dev-info">
-                <h4>张岳</h4>
-                <p>全栈开发 · 架构设计</p>
+          <div class="modal-body">
+            <div class="about-section">
+              <div class="about-icon">🧰</div>
+              <div class="about-name">全能工具箱</div>
+              <div class="about-ver">${ProfileView.VERSION}</div>
+              <div class="about-desc">
+                一款纯离线的 Android 实用工具集。<br>
+                集成硬件检测、APK 提取、固件查询等功能。<br>
+                无需联网，保护您的隐私安全。
+              </div>
+              <div class="about-divider"></div>
+              <div style="font-size:13px;color:var(--text-dim);line-height:1.8;text-align:left">
+                <div>✅ 纯本地离线运行</div>
+                <div>✅ 无广告、无弹窗</div>
+                <div>✅ 无后台上传</div>
+                <div>✅ 最小权限原则</div>
+                <div>✅ Material3 简约设计</div>
+                <div>✅ 适配手机和平板</div>
               </div>
             </div>
-            <div class="dev-card">
-              <div class="dev-avatar">👨‍💻</div>
-              <div class="dev-info">
-                <h4>黄松</h4>
-                <p>移动端开发 · UI/UX 设计</p>
-              </div>
-            </div>
-
-            <p class="about-footer">© 2024-2026 LinguaVerse Team. All rights reserved.</p>
           </div>
         </div>
       </div>
 
-      <!-- 反馈弹窗 -->
-      <div class="modal" id="feedbackModal" style="display:none;">
+      <!-- Shizuku 弹窗 -->
+      <div class="modal" id="shizukuModal" style="display:none">
         <div class="modal-content">
           <div class="modal-header">
-            <h3>💬 问题反馈</h3>
-            <button class="modal-close" onclick="ProfileView.closeModal('feedbackModal')">×</button>
+            <h3>🔐 Shizuku 权限</h3>
+            <button class="modal-close" onclick="ProfileView.closeModal('shizukuModal')">×</button>
           </div>
           <div class="modal-body">
-            <div class="form-group">
-              <label>反馈类型</label>
-              <select id="feedbackType" class="setting-select">
-                <option value="bug">🐛 Bug 报告</option>
-                <option value="feature">💡 功能建议</option>
-                <option value="content">📚 内容纠错</option>
-                <option value="other">📝 其他</option>
-              </select>
+            <div style="text-align:center;margin-bottom:20px">
+              <div style="font-size:48px;margin-bottom:12px">${shizukuStatus === 'granted' ? '✅' : '⚠️'}</div>
+              <div style="font-size:16px;font-weight:700;margin-bottom:4px">
+                状态：${shizukuText}
+              </div>
             </div>
-            <div class="form-group">
-              <label>问题描述</label>
-              <textarea id="feedbackContent" placeholder="请详细描述您遇到的问题或建议..." rows="5"></textarea>
+            <div style="font-size:13px;color:var(--text-dim);line-height:1.8;margin-bottom:16px">
+              Shizuku 是一个通过 ADB 授权的高级权限工具。<br>
+              工具箱中的 APK 提取、应用信息等功能需要 Shizuku 授权才能使用。<br><br>
+              <strong>使用方法：</strong><br>
+              1. 安装 Shizuku 应用<br>
+              2. 通过无线调试或电脑 ADB 激活 Shizuku<br>
+              3. 在本应用中完成授权
             </div>
-            <div class="form-group">
-              <label>联系方式（选填）</label>
-              <input type="email" id="feedbackEmail" placeholder="您的邮箱">
+            <div style="display:flex;gap:10px">
+              <button class="btn btn-ghost" style="flex:1" onclick="ProfileView.closeModal('shizukuModal')">关闭</button>
+              <button class="btn btn-primary" style="flex:1" onclick="ProfileView.closeModal('shizukuModal');App.navigate('/toolbox');">前往工具箱</button>
             </div>
-            <button class="btn btn-primary btn-block" onclick="ProfileView.submitFeedback()">提交反馈</button>
           </div>
         </div>
       </div>
 
-      <!-- 好友弹窗 -->
-      <div class="modal" id="friendsModal" style="display:none;">
+      <!-- 更新日志弹窗 -->
+      <div class="modal" id="noticesModal" style="display:none">
         <div class="modal-content">
           <div class="modal-header">
-            <h3>👥 我的好友</h3>
-            <button class="modal-close" onclick="ProfileView.closeModal('friendsModal')">×</button>
+            <h3>📢 更新日志</h3>
+            <button class="modal-close" onclick="ProfileView.closeModal('noticesModal')">×</button>
           </div>
           <div class="modal-body">
-            <!-- 我的用户码 -->
-            <div class="setting-section-title">📌 我的用户码</div>
-            <div class="friend-code-box">
-              <span class="friend-code" id="myFriendCode">${this.getUserCode()}</span>
-              <button class="btn btn-ghost btn-sm" onclick="ProfileView.copyCode()">复制</button>
+            <div class="notice-list">
+              <div class="notice-item">
+                <div class="notice-head">
+                  <span class="notice-version">v1.0.6</span>
+                  <span class="notice-date">2025-07-30</span>
+                </div>
+                <div class="notice-content">1. 全新改版为「全能工具箱」<br>2. 新增设备硬件检测功能<br>3. 新增工具箱（APK提取、应用信息）<br>4. 新增固件查询功能<br>5. 支持深色模式切换<br>6. 支持本地数据导入导出</div>
+              </div>
+              <div class="notice-item">
+                <div class="notice-head">
+                  <span class="notice-version">v1.1.3</span>
+                  <span class="notice-date">2025-07-29</span>
+                </div>
+                <div class="notice-content">前版本 LinguaVerse 学习平台<br>最终版本</div>
+              </div>
             </div>
-            <p class="muted" style="font-size:13px;margin-top:6px">将用户码分享给好友，他们可以通过用户码添加你。</p>
+          </div>
+        </div>
+      </div>
 
-            <div class="setting-divider"></div>
-
-            <!-- 添加好友 -->
-            <div class="setting-section-title">➕ 添加好友</div>
-            <div class="friend-add-row">
-              <input id="friendCodeInput" class="friend-input" placeholder="输入好友的用户码" />
-              <button class="btn btn-primary btn-sm" onclick="ProfileView.addFriend()">添加</button>
+      <!-- 导入弹窗 -->
+      <div class="modal" id="importModal" style="display:none">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h3>📥 导入数据</h3>
+            <button class="modal-close" onclick="ProfileView.closeModal('importModal')">×</button>
+          </div>
+          <div class="modal-body">
+            <p style="font-size:14px;margin-bottom:12px">选择之前导出的 JSON 文件进行数据恢复：</p>
+            <div class="form-group">
+              <input type="file" id="importFileInput" accept=".json" />
             </div>
-
-            <div class="setting-divider"></div>
-
-            <!-- 好友列表 -->
-            <div class="setting-section-title">📜 好友列表（<span id="friendCount">0</span>）</div>
-            <div id="friendList" class="friend-list">
-              <p class="muted" style="text-align:center;padding:20px 0">还没有好友，快去添加吧！</p>
-            </div>
+            <button class="btn btn-primary btn-block" onclick="ProfileView.doImport()">确认导入</button>
+            <p class="muted" style="font-size:12px;margin-top:8px">⚠️ 导入将覆盖当前数据</p>
           </div>
         </div>
       </div>
     `;
+  },
 
-    // 加载统计数据
-    if (user) {
-      this.loadStats();
+  // 深色模式
+  toggleDarkMode(enabled) {
+    if (enabled) {
+      document.body.classList.add('dark');
+    } else {
+      document.body.classList.remove('dark');
     }
+    localStorage.setItem('tb_dark_mode', enabled ? '1' : '0');
   },
 
-  loadStats() {
-    const progress = JSON.parse(localStorage.getItem('lingua_progress') || '{}');
-    const stats = JSON.parse(localStorage.getItem('lingua_stats') || '{"words":0,"points":0}');
-    const today = new Date().toDateString();
-    const lastDate = localStorage.getItem('lingua_last_study_date');
-    let streak = 0;
-    if (lastDate) {
-      const last = new Date(lastDate);
-      const diff = Math.floor((new Date(today) - last) / 86400000);
-      streak = diff <= 1 ? (parseInt(localStorage.getItem('lingua_streak') || '0') + (diff === 0 ? 0 : 1)) : 0;
+  // 设置存取
+  getSetting(key, defaultVal) {
+    const settings = API.settings.get();
+    return settings[key] !== undefined ? settings[key] : defaultVal;
+  },
+
+  setSetting(key, value) {
+    const settings = API.settings.get();
+    settings[key] = value;
+    API.settings.set(settings);
+  },
+
+  // 导出数据
+  exportData() {
+    const data = API.exportAll();
+    const json = JSON.stringify(data, null, 2);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '全能工具箱_数据备份_' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    App.toast('数据已导出', 'success');
+  },
+
+  // 导入数据
+  importData() {
+    document.getElementById('importModal').style.display = 'flex';
+  },
+
+  doImport() {
+    const input = document.getElementById('importFileInput');
+    if (!input || !input.files || !input.files[0]) {
+      App.toast('请选择文件');
+      return;
     }
-    localStorage.setItem('lingua_streak', streak);
-    localStorage.setItem('lingua_last_study_date', today);
-
-    document.getElementById('statDays').textContent = streak;
-    document.getElementById('statWords').textContent = stats.words || 0;
-    document.getElementById('statPts').textContent = stats.points || 0;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target.result);
+        API.importAll(data);
+        this.closeModal('importModal');
+        App.toast('数据导入成功，即将刷新', 'success');
+        setTimeout(() => location.reload(), 1000);
+      } catch (err) {
+        App.toast('文件格式错误');
+      }
+    };
+    reader.readAsText(input.files[0]);
   },
 
-  showSettings() {
-    document.getElementById('settingsModal').style.display = 'flex';
+  // Shizuku 状态
+  showShizukuStatus() {
+    document.getElementById('shizukuModal').style.display = 'flex';
   },
 
+  // 关于
   showAbout() {
     document.getElementById('aboutModal').style.display = 'flex';
   },
 
-  showFeedback() {
-    document.getElementById('feedbackModal').style.display = 'flex';
+  // 更新日志
+  showNotices() {
+    document.getElementById('noticesModal').style.display = 'flex';
   },
 
   closeModal(id) {
-    document.getElementById(id).style.display = 'none';
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
   },
-
-  checkUpdate() {
-    const el = document.getElementById('updateStatus');
-    el.textContent = '检查中...';
-    setTimeout(() => {
-      el.textContent = '已是最新版本 ✓';
-      App.toast('当前已是最新版本 ' + ProfileView.VERSION, 'success');
-    }, 1200);
-  },
-
-  submitFeedback() {
-    const type = document.getElementById('feedbackType').value;
-    const content = document.getElementById('feedbackContent').value.trim();
-    const email = document.getElementById('feedbackEmail').value.trim();
-
-    if (!content) {
-      App.toast('请填写问题描述');
-      return;
-    }
-
-    const feedbacks = JSON.parse(localStorage.getItem('lingua_feedbacks') || '[]');
-    feedbacks.push({
-      type,
-      content,
-      email,
-      time: new Date().toISOString()
-    });
-    localStorage.setItem('lingua_feedbacks', JSON.stringify(feedbacks));
-
-    this.closeModal('feedbackModal');
-    document.getElementById('feedbackContent').value = '';
-    document.getElementById('feedbackEmail').value = '';
-    App.toast('感谢您的反馈！我们会尽快处理', 'success');
-  },
-
-  // ===== 好友功能 =====
-  // 生成/获取用户码（基于用户名确定性生成，6位大写字母+数字）
-  getUserCode() {
-    const user = App.currentUser;
-    if (!user) return '------';
-    const key = 'lingua_user_code_' + user.username;
-    let code = localStorage.getItem(key);
-    if (!code) {
-      // 基于用户名 + 时间戳生成确定性 6 位码
-      const seed = user.username + '_' + (user.createdAt || Date.now());
-      let hash = 0;
-      for (let i = 0; i < seed.length; i++) {
-        hash = ((hash << 5) - hash) + seed.charCodeAt(i);
-        hash = hash & 0x7fffffff;
-      }
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      code = '';
-      for (let i = 0; i < 6; i++) {
-        code += chars[(hash + i * 17) % chars.length];
-      }
-      localStorage.setItem(key, code);
-    }
-    return code;
-  },
-
-  // 获取好友列表
-  getFriends() {
-    const user = App.currentUser;
-    if (!user) return [];
-    const key = 'lingua_friends_' + user.username;
-    return JSON.parse(localStorage.getItem(key) || '[]');
-  },
-
-  // 保存好友列表
-  saveFriends(list) {
-    const user = App.currentUser;
-    if (!user) return;
-    const key = 'lingua_friends_' + user.username;
-    localStorage.setItem(key, JSON.stringify(list));
-  },
-
-  // 显示好友弹窗
-  showFriends() {
-    const modal = document.getElementById('friendsModal');
-    if (!modal) return;
-    modal.style.display = 'flex';
-    this.renderFriendList();
-  },
-
-  // 渲染好友列表
-  renderFriendList() {
-    const friends = this.getFriends();
-    const listEl = document.getElementById('friendList');
-    const countEl = document.getElementById('friendCount');
-    if (!listEl || !countEl) return;
-    countEl.textContent = friends.length;
-    if (friends.length === 0) {
-      listEl.innerHTML = '<p class="muted" style="text-align:center;padding:20px 0">还没有好友，快去添加吧！</p>';
-      return;
-    }
-    listEl.innerHTML = friends.map((f, i) => `
-      <div class="friend-item">
-        <div class="friend-avatar">${(f.nickname || f.name || '?')[0].toUpperCase()}</div>
-        <div class="friend-info">
-          <div class="friend-name">${App.escape(f.nickname || f.name)}</div>
-          <div class="friend-code-small">${f.code}</div>
-        </div>
-        <button class="btn btn-ghost btn-sm friend-del" onclick="ProfileView.removeFriend(${i})">删除</button>
-      </div>
-    `).join('');
-  },
-
-  // 添加好友
-  addFriend() {
-    const input = document.getElementById('friendCodeInput');
-    if (!input) return;
-    const code = input.value.trim().toUpperCase();
-    if (!code || code.length < 6) {
-      App.toast('请输入 6 位用户码');
-      return;
-    }
-    const myCode = this.getUserCode();
-    if (code === myCode) {
-      App.toast('不能添加自己为好友');
-      return;
-    }
-    const friends = this.getFriends();
-    if (friends.some(f => f.code === code)) {
-      App.toast('该好友已存在');
-      return;
-    }
-    // 根据用户码生成好友昵称
-    const friendName = '好友' + code.slice(-3);
-    friends.push({ code, name: friendName, nickname: friendName, addedAt: new Date().toISOString() });
-    this.saveFriends(friends);
-    input.value = '';
-    this.renderFriendList();
-    App.toast('好友添加成功！', 'success');
-  },
-
-  // 删除好友
-  removeFriend(index) {
-    const friends = this.getFriends();
-    if (index < 0 || index >= friends.length) return;
-    friends.splice(index, 1);
-    this.saveFriends(friends);
-    this.renderFriendList();
-    App.toast('已删除好友');
-  },
-
-  // 复制用户码
-  copyCode() {
-    const codeEl = document.getElementById('myFriendCode');
-    if (!codeEl) return;
-    const code = codeEl.textContent;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).then(() => {
-        App.toast('用户码已复制：' + code, 'success');
-      }).catch(() => {
-        this._fallbackCopy(code);
-      });
-    } else {
-      this._fallbackCopy(code);
-    }
-  },
-
-  _fallbackCopy(text) {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try {
-      document.execCommand('copy');
-      App.toast('用户码已复制：' + text, 'success');
-    } catch (e) {
-      App.toast('请手动复制：' + text);
-    }
-    document.body.removeChild(ta);
-  }
 };

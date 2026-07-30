@@ -1,15 +1,19 @@
-// 应用核心：状态、路由、导航、通用工具
+// ===== 应用核心：状态、路由、导航、通用工具 =====
 const App = {
   currentUser: null,
-  courses: null, // 缓存课程列表
 
   // ===== 初始化 =====
   async init() {
-    // 确保 DOM 已就绪
     if (document.readyState === 'loading') {
       await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
     }
+
+    // 初始化深色模式
+    this.initDarkMode();
+
     this.bindRouter();
+
+    // 恢复登录状态
     const token = API.getToken();
     if (token) {
       try {
@@ -18,51 +22,82 @@ const App = {
         this.currentUser = null;
       }
     }
-    // DOM 就绪后再渲染
+
     this.renderNav();
     this.handleRoute();
+  },
+
+  // ===== 深色模式 =====
+  initDarkMode() {
+    const saved = localStorage.getItem('tb_dark_mode');
+    if (saved === '1') {
+      document.body.classList.add('dark');
+    } else if (saved === '0') {
+      document.body.classList.remove('dark');
+    } else {
+      // 默认跟随系统
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.body.classList.add('dark');
+      }
+    }
+    // 监听系统主题变化
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+        // 仅当用户没有手动设置时才跟随
+        if (!localStorage.getItem('tb_dark_mode')) {
+          document.body.classList.toggle('dark', e.matches);
+        }
+      });
+    }
   },
 
   // ===== 路由 =====
   bindRouter() {
     window.addEventListener('hashchange', () => this.handleRoute());
   },
+
   handleRoute() {
     const hash = location.hash.replace(/^#/, '') || '/';
+
     // 高亮底部导航
     document.querySelectorAll('.nav-item').forEach(a => {
-      a.classList.toggle('active', a.dataset.route === hash);
+      const route = a.dataset.route;
+      const isActive = hash === route || (route !== '/' && hash.startsWith(route));
+      a.classList.toggle('active', isActive);
     });
-    const pub = ['/', '/courses', '/community', '/profile', '/arena'].includes(hash) || hash.startsWith('/courses/');
-    if (!this.currentUser && !pub) {
-      this.requireAuth();
-      return;
-    }
+
+    // 所有页面均为公开页面（无需登录）
     const parts = hash.split('/').filter(Boolean);
+
     switch (parts[0] || '') {
       case '':
-        Views.dashboard(); break;
-      case 'courses':
-        if (parts[1]) Views.courseDetail(parts[1]);
-        else Views.courses();
+        HardwareView.render();
         break;
-      case 'learn':
-        Views.learn(parts[1], parts[2], parts[3]); break;
-      case 'progress':
-        Views.progress(); break;
-      case 'community':
-        Views.community(); break;
-      case 'arena':
-        ArenaView.render(); break;
-      case 'achievements':
-        Views.achievements(); break;
+      case 'toolbox':
+        if (parts[1] === 'apk-extract') {
+          ToolboxView.renderApkExtract();
+        } else if (parts[1] === 'app-info') {
+          ToolboxView.renderAppInfo();
+        } else {
+          ToolboxView.render();
+        }
+        break;
+      case 'firmware':
+        FirmwareView.render();
+        break;
       case 'profile':
-        ProfileView.render(); break;
+        ProfileView.render();
+        break;
+      case 'login':
+      case 'auth':
+        Views.auth('login');
+        break;
       default:
-        Views.dashboard();
+        HardwareView.render();
     }
     window.scrollTo(0, 0);
   },
+
   navigate(path) {
     location.hash = path;
   },
@@ -71,10 +106,12 @@ const App = {
   requireAuth() {
     Views.auth('login');
   },
+
   afterAuth() {
     this.renderNav();
     this.navigate('/');
   },
+
   async logout() {
     API.setToken(null);
     this.currentUser = null;
@@ -91,7 +128,7 @@ const App = {
       const initial = (this.currentUser.nickname || this.currentUser.username || '?')[0].toUpperCase();
       right.innerHTML = `
         <div class="user-chip-mini" onclick="App.navigate('/profile')">
-          <div class="avatar-mini">${initial}</div>
+          ${initial}
         </div>
       `;
     } else {
@@ -110,36 +147,11 @@ const App = {
     clearTimeout(this._toastTimer);
     this._toastTimer = setTimeout(() => { t.className = 'toast ' + type; }, 2800);
   },
-  loader(msg = '加载中...') {
-    const v = document.getElementById('view');
-    if (v) v.innerHTML = `<div class="loader"><div class="spinner"></div>${msg}</div>`;
-  },
+
   escape(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
-  },
-  timeAgo(iso) {
-    if (!iso) return '';
-    const diff = Date.now() - new Date(iso).getTime();
-    const m = Math.floor(diff / 60000);
-    if (m < 1) return '刚刚';
-    if (m < 60) return m + ' 分钟前';
-    const h = Math.floor(m / 60);
-    if (h < 24) return h + ' 小时前';
-    const d = Math.floor(h / 24);
-    if (d < 30) return d + ' 天前';
-    return new Date(iso).toLocaleDateString('zh-CN');
-  },
-
-  // 成就解锁弹窗
-  showAchievements(list) {
-    if (!list || !list.length) return;
-    list.forEach((a, i) => {
-      setTimeout(() => {
-        this.toast(`🎉 成就解锁：${a.icon} ${a.name}（+${a.points} 积分）`, 'ach');
-      }, i * 600);
-    });
   },
 };
 

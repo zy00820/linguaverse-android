@@ -1,25 +1,21 @@
-// 认证视图：登录 / 注册
+// ===== 认证视图：登录 / 注册 =====
 window.Views = window.Views || {};
 
 // 本地验证码存储（模拟短信发送）
 window.__SMS_CODES__ = window.__SMS_CODES__ || {};
 
-Views.auth = function (mode = 'login', loginType = 'password') {
+Views.auth = function(mode = 'login', loginType = 'password') {
   const view = document.getElementById('view');
-  if (!view) {
-    console.error('找不到 #view 元素');
-    return;
-  }
+  if (!view) return;
 
-  // 登录模式才有切换
   const showTabs = mode === 'login';
 
   view.innerHTML = `
     <div class="auth-wrap card">
-      <div style="text-align:center;margin-bottom:24px">
-        <div style="font-size:48px">🎓</div>
-        <h2 style="margin-top:10px">欢迎来到 LinguaVerse</h2>
-        <p class="muted" style="font-size:14px;margin-top:6px">沉浸式英语学习，开启你的语言之旅</p>
+      <div class="auth-logo">
+        <div class="auth-logo-icon">🧰</div>
+        <h2>全能工具箱</h2>
+        <p class="muted">实用工具，触手可及</p>
       </div>
       <div class="auth-tabs">
         <div class="auth-tab ${mode === 'login' ? 'active' : ''}" data-tab="login">登录</div>
@@ -72,12 +68,10 @@ Views.auth = function (mode = 'login', loginType = 'password') {
     </div>
   `;
 
-  // 顶部 登录/注册 tab 切换
+  // Tab 切换
   view.querySelectorAll('.auth-tab').forEach(t => {
     t.onclick = () => Views.auth(t.dataset.tab);
   });
-
-  // 登录方式切换
   view.querySelectorAll('.login-type-tab').forEach(t => {
     t.onclick = () => Views.auth('login', t.dataset.ltype);
   });
@@ -86,98 +80,80 @@ Views.auth = function (mode = 'login', loginType = 'password') {
   view.querySelector('#authForm').onsubmit = async (e) => {
     e.preventDefault();
     const err = document.getElementById('authErr');
-    if (!err) {
-      console.error('找不到 #authErr 元素');
-      return;
-    }
+    if (!err) return;
     err.textContent = '';
     const btn = e.target.querySelector('button[type=submit]');
     if (!btn) return;
     btn.disabled = true;
-    const originalText = btn.textContent;
+    const origText = btn.textContent;
     btn.textContent = '处理中...';
+
     try {
       let res;
 
       if (mode === 'login' && loginType === 'phone') {
-        // 手机号 + 验证码登录
         const phoneEl = document.getElementById('f_phone');
         const codeEl = document.getElementById('f_code');
-        if (!phoneEl || !codeEl) {
-          err.textContent = '表单元素未找到，请刷新页面重试';
-          return;
-        }
+        if (!phoneEl || !codeEl) { err.textContent = '表单元素未找到'; return; }
         const phone = phoneEl.value.trim();
         const code = codeEl.value.trim();
         if (!phone || phone.length !== 11) { err.textContent = '请输入正确的 11 位手机号'; return; }
         if (!code || code.length !== 6) { err.textContent = '请输入 6 位验证码'; return; }
         const stored = window.__SMS_CODES__[phone];
         if (!stored) { err.textContent = '请先获取验证码'; return; }
-        if (Date.now() - stored.time > 5 * 60 * 1000) { err.textContent = '验证码已过期，请重新获取'; return; }
+        if (Date.now() - stored.time > 5 * 60 * 1000) { err.textContent = '验证码已过期'; return; }
         if (stored.code !== code) { err.textContent = '验证码不正确'; return; }
-        // 验证通过，用手机号作为用户名登录/注册
         const username = 'phone_' + phone;
         try {
           res = await API.auth.login({ username, password: 'sms_' + code });
-        } catch (e) {
-          // 用户不存在则自动注册
-          res = await API.auth.register({ username, password: 'sms_' + code, nickname: '用户' + phone.slice(-4), targetLanguage: 'en' });
+        } catch (_) {
+          res = await API.auth.register({ username, password: 'sms_' + code, nickname: '用户' + phone.slice(-4) });
         }
       } else {
-        // 账号密码登录/注册
-        const username = document.getElementById('f_username');
-        const password = document.getElementById('f_password');
-        if (!username || !password) {
-          err.textContent = '表单元素未找到，请刷新页面重试';
-          return;
-        }
-        const usernameVal = username.value.trim();
-        const passwordVal = password.value;
-        if (!usernameVal || !passwordVal) { err.textContent = '请填写用户名和密码'; return; }
+        const usernameEl = document.getElementById('f_username');
+        const passwordEl = document.getElementById('f_password');
+        if (!usernameEl || !passwordEl) { err.textContent = '表单元素未找到'; return; }
+        const u = usernameEl.value.trim();
+        const p = passwordEl.value;
+        if (!u || !p) { err.textContent = '请填写用户名和密码'; return; }
         if (mode === 'login') {
-          res = await API.auth.login({ username: usernameVal, password: passwordVal });
+          res = await API.auth.login({ username: u, password: p });
         } else {
-          const nicknameEl = document.getElementById('f_nickname');
-          const nickname = nicknameEl ? nicknameEl.value.trim() : '';
-          const targetLanguage = 'en';
-          res = await API.auth.register({ username: usernameVal, password: passwordVal, nickname, targetLanguage });
+          const nickEl = document.getElementById('f_nickname');
+          const nick = nickEl ? nickEl.value.trim() : '';
+          res = await API.auth.register({ username: u, password: p, nickname: nick || u });
         }
       }
 
       API.setToken(res.token);
       App.currentUser = res.user;
-      App.toast(mode === 'login' ? '登录成功，欢迎回来！' : '注册成功，开始学习吧！', 'success');
+      App.toast(mode === 'login' ? '登录成功' : '注册成功', 'success');
       App.afterAuth();
-    } catch (err2) {
-      const errEl = document.getElementById('authErr');
-      if (errEl) errEl.textContent = err2.message || '登录失败，请重试';
+    } catch (e2) {
+      err.textContent = e2.message || '操作失败，请重试';
     } finally {
       btn.disabled = false;
-      if (btn) btn.textContent = originalText;
+      btn.textContent = origText;
     }
   };
 };
 
 // 发送验证码（本地模拟）
-Views.sendSMS = function () {
+Views.sendSMS = function() {
   const phoneEl = document.getElementById('f_phone');
   if (!phoneEl) return;
   const phone = phoneEl.value.trim();
   const err = document.getElementById('authErr');
-  if (!phone || phone.length !== 11 || !/^1[3-9]\d{9}$/.test(phone)) {
+  if (!phone || !/^1[3-9]\d{9}$/.test(phone)) {
     if (err) err.textContent = '请输入正确的 11 位手机号';
     return;
   }
   if (err) err.textContent = '';
 
-  // 生成 6 位随机验证码
   const code = String(Math.floor(100000 + Math.random() * 900000));
   window.__SMS_CODES__[phone] = { code, time: Date.now() };
-
-  // 模拟短信提示
   App.toast('验证码已发送：' + code + '（演示模式）', 'success');
 
-  // 倒计时
   const btn = document.getElementById('smsBtn');
   if (!btn) return;
   let countdown = 60;
